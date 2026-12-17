@@ -1,15 +1,60 @@
 <%- include('partials/header.ejs'); -%>
 
-  <div class="box" id="heading">
-    <h1>
+  <p id="search-summary" class="search-summary" role="status" aria-live="polite"></p>
+  <div class="lists">
+  <section class="list-column" data-list="deadline" aria-labelledby="deadline-heading">
+  <div class="box section-heading">
+    <h1 id="deadline-heading">Deadlines</h1>
+  </div>
+  <div class="box">
+    <% if (deadlineItems.length === 0) { %>
+      <p class="empty-completed">No deadline tasks yet.</p>
+    <% } %>
+    <% for (let item of deadlineItems) { %>
+      <div class="item task-entry deadline-item" data-title="<%= item.title %>" data-deadline="<%= item.deadline %>">
+        <form action="/complete" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="checkbox" onchange="this.form.submit()" name="completeItemId" value="<%= item.id %>" aria-label="Complete <%= item.title %>">
+        </form>
+        <div class="item-content" id="title<%= item.id %>">
+          <p><%= item.title %></p>
+          <small class="created-at">Due: <time class="deadline-date" datetime="<%= item.deadline %>"><%= item.deadline %></time></small>
+          <small class="deadline-status"></small>
+        </div>
+        <form class="edit" action="/edit" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="updatedItemId" value="<%= item.id %>">
+          <input id="input<%= item.id %>" type="text" name="updatedItemTitle" value="<%= item.title %>" autocomplete="off" aria-label="Edit <%= item.title %>" hidden>
+          <button id="done<%= item.id %>" class="edit" type="submit" aria-label="Save changes to <%= item.title %>" hidden><img class="icon" src="/assets/icons/check-solid.svg" alt=""></button>
+        </form>
+        <button id="edit<%= item.id %>" class="edit" onclick="handler('<%= item.id %>')" aria-label="Edit <%= item.title %>"><img class="icon" src="/assets/icons/pencil-solid.svg" alt=""></button>
+      </div>
+    <% } %>
+    <p class="search-empty" hidden>No matching tasks.</p>
+    <form class="deadline-form" action="/add-deadline" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label for="deadline-item">New deadline task</label>
+      <input id="deadline-item" type="text" name="newItem" placeholder="New Item" maxlength="100" required>
+      <label for="deadline-date">Deadline date</label>
+      <div class="deadline-inputs">
+        <input id="deadline-date" type="date" name="deadline" required>
+        <button class="add" type="submit" aria-label="Add deadline task">+</button>
+      </div>
+    </form>
+  </div>
+  </section>
+  <section class="list-column" data-list="today" aria-labelledby="today-heading">
+  <div class="box section-heading">
+    <h1 id="today-heading">
       <%= listTitle %>
     </h1>
   </div>
   <div class="box">
     <% for(let item of listItems){%>
-      <div class="item">
-        <form action="/delete" method="post">
-          <input type="checkbox" onchange="this.form.submit()" name="deleteItemId" value="<%= item.id %>">
+      <div class="item task-entry" data-title="<%= item.title %>">
+        <form action="/complete" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="checkbox" onchange="this.form.submit()" name="completeItemId" value="<%= item.id %>" aria-label="Complete <%= item.title %>">
         </form>
 
         <div class="item-content" id="title<%=item.id%>">
@@ -18,12 +63,13 @@
           </p>
           <% if (item.created_at) { %>
             <small class="created-at">
-              Created: <%= new Date(item.created_at).toLocaleString() %>
+              Created: <time datetime="<%= new Date(item.created_at).toISOString() %>"><%= new Date(item.created_at).toUTCString() %></time>
             </small>
           <% } %>
         </div>
 
         <form class="edit" action="/edit" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <input type="hidden" name="updatedItemId" value="<%= item.id %>">
           <input id="input<%=item.id%>" type="text" name="updatedItemTitle" value="<%= item.title %>" autocomplete="off"
             autofocus="true" hidden="true" />
@@ -35,18 +81,142 @@
       </div>
       <% } %>
 
+        <p class="search-empty" hidden>No matching tasks.</p>
         <form class="item" action="/add" method="post">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <input type="text" name="newItem" placeholder="New Item" autocomplete="off" autofocus="true" />
           <button class="add" type="submit" name="list" value=<%=listTitle %> >+</button>
         </form>
   </div>
 
+  </section>
+  <section class="list-column" data-list="completed" aria-labelledby="completed-heading">
+  <div class="box section-heading">
+    <h1 id="completed-heading">Completed Tasks</h1>
+  </div>
+  <div class="box">
+    <% if (completedItems.length === 0) { %>
+      <p class="empty-completed">No completed tasks yet.</p>
+    <% } %>
+    <% for (let item of completedItems) { %>
+      <div class="item task-entry completed-item" data-title="<%= item.title %>">
+        <div class="item-content">
+          <p><%= item.title %></p>
+          <small class="created-at">
+            Completed: <time datetime="<%= new Date(item.completed_at).toISOString() %>"><%= new Date(item.completed_at).toUTCString() %></time>
+          </small>
+        </div>
+        <div class="completed-actions">
+          <form action="/undo" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="undoItemId" value="<%= item.id %>">
+            <button class="undo" type="submit" aria-label="Undo completion of <%= item.title %>">Undo</button>
+          </form>
+          <form action="/delete" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="deleteItemId" value="<%= item.id %>">
+            <button class="delete" type="submit" aria-label="Delete <%= item.title %>">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6" />
+              </svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    <% } %>
+    <p class="search-empty" hidden>No matching tasks.</p>
+  </div>
+  </section>
+  </div>
+
   <script>
+    const clock = document.getElementById("current-time");
+    const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+      dateStyle: "medium",
+      timeStyle: "medium"
+    });
+    const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
+    const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "medium" });
+
+    function updateClock() {
+      const now = new Date();
+      clock.dateTime = now.toISOString();
+      clock.querySelector(".clock-date").textContent = dateFormat.format(now);
+      clock.querySelector(".clock-time").textContent = timeFormat.format(now);
+    }
+
+    function localDateKey(date) {
+      const year = String(date.getFullYear()).padStart(4, "0");
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function updateDeadlines() {
+      const now = new Date();
+      const today = localDateKey(now);
+      const tomorrowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const tomorrow = localDateKey(tomorrowDate);
+      document.querySelectorAll(".deadline-item").forEach((item) => {
+        const deadline = item.dataset.deadline;
+        const status = deadline < today ? "Overdue" : deadline === today ? "Due today" : deadline === tomorrow ? "Due tomorrow" : "";
+        item.classList.toggle("deadline-urgent", Boolean(status));
+        item.querySelector(".deadline-status").textContent = status;
+      });
+    }
+
+    document.querySelectorAll(".created-at time").forEach((time) => {
+      time.textContent = dateTimeFormat.format(new Date(time.dateTime));
+    });
+    document.querySelectorAll(".deadline-date").forEach((time) => {
+      time.textContent = new Date(`${time.dateTime}T00:00:00`).toLocaleDateString();
+    });
+    updateClock();
+    updateDeadlines();
+    setInterval(updateClock, 1000);
+    setInterval(updateDeadlines, 60000);
+
     function handler(id) {
       document.getElementById("title" + id).setAttribute("hidden", true)
       document.getElementById("edit" + id).setAttribute("hidden", true)
       document.getElementById("done" + id).removeAttribute("hidden")
       document.getElementById("input" + id).removeAttribute("hidden")
     }
+  </script>
+  <script>
+    const taskSearch = document.getElementById("task-search");
+    const taskFilter = document.getElementById("task-filter");
+    const searchSummary = document.getElementById("search-summary");
+    const lists = document.querySelector(".lists");
+
+    function filterTasks() {
+      const search = taskSearch.value.trim().toLocaleLowerCase();
+      const filter = taskFilter.value;
+      let totalMatches = 0;
+      lists.dataset.filtered = String(filter !== "all");
+
+      document.querySelectorAll(".list-column").forEach((section) => {
+        const showSection = filter === "all" || section.dataset.list === filter;
+        section.hidden = !showSection;
+        let matches = 0;
+        section.querySelectorAll(".task-entry").forEach((item) => {
+          const matchesSearch = item.dataset.title.toLocaleLowerCase().includes(search);
+          item.hidden = !matchesSearch;
+          if (matchesSearch) matches++;
+        });
+        const emptyMessage = section.querySelector(".empty-completed");
+        if (emptyMessage) emptyMessage.hidden = Boolean(search);
+        section.querySelector(".search-empty").hidden = !search || matches > 0;
+        if (showSection) totalMatches += matches;
+      });
+
+      searchSummary.textContent = search
+        ? `${totalMatches} matching ${totalMatches === 1 ? "task" : "tasks"}.`
+        : "";
+    }
+
+    taskSearch.addEventListener("input", filterTasks);
+    taskFilter.addEventListener("change", filterTasks);
+    filterTasks();
   </script>
   <%- include('partials/footer.ejs'); -%>

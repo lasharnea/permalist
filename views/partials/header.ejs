@@ -10,5 +10,37 @@
 </head>
 
 <body>
+  <header>
+    <nav class="navbar" aria-label="Task navigation">
+      <div class="clock">
+        <time id="current-time" aria-label="Current date and time">
+          <span class="clock-date">Loading date...</span>
+          <span class="clock-time">Loading time...</span>
+        </time>
+      </div>
+      <div class="nav-controls">
+        <div class="nav-field">
+          <label for="task-search">Search tasks</label>
+          <input id="task-search" type="search" placeholder="Search tasks..." autocomplete="off">
+        </div>
+        <div class="nav-field">
+          <label for="task-filter">Show</label>
+          <select id="task-filter">
+            <option value="all">All lists</option>
+            <option value="deadline">Deadlines</option>
+            <option value="today">Today</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+        <div class="account-controls">
+          <span class="account-email"><%= user.email %></span>
+          <form action="/logout" method="post">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button type="submit" class="logout">Log out</button>
+          </form>
+        </div>
+      </div>
+    </nav>
+  </header>
   <main>
  

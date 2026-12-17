@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/styles/main.css">
+  <title><%= mode === "register" ? "Register" : "Log in" %> | Permalist</title>
+</head>
+<body>
+  <main class="account-main">
+    <section class="box account-box<%= mode === 'login' ? ' login-box' : '' %>" aria-labelledby="account-heading">
+      <h1 id="account-heading"><%= mode === "register" ? "Create your account" : "Welcome back" %></h1>
+      <p class="account-intro"><%= mode === "register" ? "Create your own space for your tasks." : "Log in to see your tasks." %></p>
+      <% if (error) { %>
+        <p class="account-error" role="alert"><%= error %></p>
+      <% } %>
+      <form class="account-form" action="/<%= mode %>" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="email">Email address</label>
+        <input id="email" type="email" name="email" value="<%= email %>" maxlength="254" autocomplete="email" required>
+        <label for="password">Password</label>
+        <div class="password-field">
+          <input id="password" type="password" name="password" minlength="8" autocomplete="<%= mode === 'register' ? 'new-password' : 'current-password' %>" required>
+          <button type="button" class="password-toggle" data-password-toggle="password" aria-label="Show password" aria-controls="password" aria-pressed="false" hidden>Show</button>
+        </div>
+        <% if (mode === "register") { %>
+          <small>Use at least 8 characters.</small>
+          <label for="confirm-password">Confirm password</label>
+          <div class="password-field">
+            <input id="confirm-password" type="password" name="confirmPassword" minlength="8" autocomplete="new-password" required>
+            <button type="button" class="password-toggle" data-password-toggle="confirm-password" aria-label="Show confirm password" aria-controls="confirm-password" aria-pressed="false" hidden>Show</button>
+          </div>
+        <% } %>
+        <button type="submit" class="account-submit"><%= mode === "register" ? "Register" : "Log in" %></button>
+      </form>
+      <p class="account-switch">
+        <% if (mode === "register") { %>
+          Already have an account? <a href="/login">Log in</a>
+        <% } else { %>
+          New here? <a href="/register">Create an account</a>
+        <% } %>
+      </p>
+    </section>
+  </main>
+  <footer><%= new Date().getFullYear() %> Lasharne Burton. Built with ❤️</footer>
+  <script>
+    document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+      const input = document.getElementById(button.dataset.passwordToggle);
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        const visible = input.type === "password";
+        input.type = visible ? "text" : "password";
+        button.textContent = visible ? "Hide" : "Show";
+        button.setAttribute("aria-pressed", String(visible));
+      });
+    });
+  </script>
+</body>
+</html>

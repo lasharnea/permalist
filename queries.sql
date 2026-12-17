@@ -1,7 +1,30 @@
-CREATE TABLE items (
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
-  title VARCHAR(100) NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  email VARCHAR(254) NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL
 );
 
-INSERT INTO items (title) VALUES ('Buy milk'), ('Finish homework');
+CREATE TABLE IF NOT EXISTS items (
+  id SERIAL PRIMARY KEY,
+  title VARCHAR(100) NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  completed_at TIMESTAMPTZ,
+  deadline DATE,
+  user_id INTEGER REFERENCES users(id)
+);
+
+ALTER TABLE items ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id);
+ALTER TABLE items ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS deadline DATE;
+CREATE INDEX IF NOT EXISTS items_user_id_idx ON items (user_id);
+
+CREATE TABLE IF NOT EXISTS "session" (
+  sid VARCHAR NOT NULL PRIMARY KEY,
+  sess JSON NOT NULL,
+  expire TIMESTAMP(6) NOT NULL
+);
+CREATE INDEX IF NOT EXISTS session_expire_idx ON "session" (expire);
+
+COMMIT;

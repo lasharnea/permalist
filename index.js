@@ -30,11 +30,17 @@ if (process.env.DATABASE_URL) {
   }
 }
 
+// Railway's private network (*.railway.internal) is already isolated and its Postgres
+// uses a self-signed certificate, so verified TLS only applies to other hosts.
+const isPrivateDb = process.env.DATABASE_URL
+  ? new URL(process.env.DATABASE_URL).hostname.endsWith(".railway.internal")
+  : false;
+
 const db = new pg.Pool({
   ...(process.env.DATABASE_URL
     ? {
         connectionString: process.env.DATABASE_URL,
-        ssl: { rejectUnauthorized: true },
+        ssl: isPrivateDb ? false : { rejectUnauthorized: true },
       }
     : {
         user: process.env.DB_USER,
